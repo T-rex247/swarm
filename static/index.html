@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediction Market Swarm</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #000000;
+            --bg-secondary: #0a0a0f;
+            --bg-card: #111118;
+            --border: #1e1e2e;
+            --text-primary: #ffffff;
+            --text-secondary: #9999aa;
+            --text-muted: #666677;
+            --accent-green: #10B981;
+            --accent-red: #EF4444;
+            --accent-blue: #3B82F6;
+            --accent-purple: #8B5CF6;
+            --accent-yellow: #F59E0B;
+            --accent-cyan: #06B6D4;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .agent-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            margin-bottom: 12px;
+        }
+
+        .agent-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .agent-icon.scout { background: rgba(59, 130, 246, 0.2); }
+        .agent-icon.analyst { background: rgba(139, 92, 246, 0.2); }
+        .agent-icon.risk { background: rgba(245, 158, 11, 0.2); }
+        .agent-icon.trader { background: rgba(16, 185, 129, 0.2); }
+
+        .agent-info { flex: 1; }
+        .agent-name { font-weight: 600; font-size: 14px; }
+        .agent-stat { font-size: 12px; color: var(--text-muted); }
+
+        .agent-status {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-green);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .stat-row:last-child { border-bottom: none; }
+
+        .stat-label { color: var(--text-secondary); font-size: 13px; }
+        .stat-value { font-weight: 600; font-size: 14px; }
+        .stat-value.positive { color: var(--accent-green); }
+        .stat-value.negative { color: var(--accent-red); }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 12px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .policy-input {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .policy-input label {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .policy-input input {
+            width: 80px;
+            padding: 8px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 13px;
+            text-align: right;
+        }
+
+        .log {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            color: var(--text-secondary);
+        }
+
+        .log-entry { margin-bottom: 4px; }
+        .log-entry.success { color: var(--accent-green); }
+        .log-entry.error { color: var(--accent-red); }
+        .log-entry.info { color: var(--accent-cyan); }
+
+        .architecture {
+            text-align: center;
+            padding: 20px;
+            font-family: monospace;
+            font-size: 11px;
+            color: var(--text-muted);
+            white-space: pre;
+            overflow-x: auto;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .footer a { color: var(--accent-cyan); text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🐝 Prediction Market Swarm</h1>
+        <p>Multi-agent trading with OWS policy controls • Track 04</p>
+    </div>
+
+    <div class="grid">
+        <!-- Agents -->
+        <div class="card">
+            <div class="card-title">🤖 AGENTS</div>
+            
+            <div class="agent-card">
+                <div class="agent-icon scout">🔍</div>
+                <div class="agent-info">
+                    <div class="agent-name">Scout</div>
+                    <div class="agent-stat">News discovery • <span id="scout-stat">$0.00 spent</span></div>
+                </div>
+                <div class="agent-status"></div>
+            </div>
+            
+            <div class="agent-card">
+                <div class="agent-icon analyst">🧠</div>
+                <div class="agent-info">
+                    <div class="agent-name">Analyst</div>
+                    <div class="agent-stat">Sentiment analysis • <span id="analyst-stat">0 analyzed</span></div>
+                </div>
+                <div class="agent-status"></div>
+            </div>
+            
+            <div class="agent-card">
+                <div class="agent-icon risk">🛡️</div>
+                <div class="agent-info">
+                    <div class="agent-name">Risk</div>
+                    <div class="agent-stat">Policy enforcement • <span id="risk-stat">0 decisions</span></div>
+                </div>
+                <div class="agent-status"></div>
+            </div>
+            
+            <div class="agent-card">
+                <div class="agent-icon trader">💰</div>
+                <div class="agent-info">
+                    <div class="agent-name">Trader</div>
+                    <div class="agent-stat">Trade execution • <span id="trader-stat">$0.00 wagered</span></div>
+                </div>
+                <div class="agent-status"></div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="card">
+            <div class="card-title">📊 SWARM STATS</div>
+            <div class="stat-row">
+                <span class="stat-label">Total Runs</span>
+                <span class="stat-value" id="total-runs">0</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Opportunities Found</span>
+                <span class="stat-value" id="total-opps">0</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Trades Executed</span>
+                <span class="stat-value" id="total-trades">0</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Research Spend</span>
+                <span class="stat-value" id="research-spend">$0.00</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Total Wagered</span>
+                <span class="stat-value" id="total-wagered">$0.00</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Net P&L</span>
+                <span class="stat-value positive" id="net-pnl">$0.00</span>
+            </div>
+        </div>
+
+        <!-- Policy -->
+        <div class="card">
+            <div class="card-title">⚙️ OWS POLICY</div>
+            <div class="policy-input">
+                <label>Max Single Bet</label>
+                <input type="number" id="policy-max-bet" value="10.00" step="1">
+            </div>
+            <div class="policy-input">
+                <label>Daily Loss Limit</label>
+                <input type="number" id="policy-daily-loss" value="50.00" step="5">
+            </div>
+            <div class="policy-input">
+                <label>Max Open Positions</label>
+                <input type="number" id="policy-max-positions" value="5" step="1">
+            </div>
+            <div class="policy-input">
+                <label>Velocity ($/hr)</label>
+                <input type="number" id="policy-velocity" value="20.00" step="5">
+            </div>
+            <div class="policy-input">
+                <label>Min Edge Required</label>
+                <input type="number" id="policy-min-edge" value="0.05" step="0.01">
+            </div>
+            <button class="btn btn-secondary" onclick="updatePolicy()">Update Policy</button>
+        </div>
+
+        <!-- Controls -->
+        <div class="card">
+            <div class="card-title">🎮 CONTROLS</div>
+            <button class="btn btn-primary" onclick="runSwarm()">🚀 Run Swarm Cycle</button>
+            <button class="btn btn-secondary" onclick="resetSwarm()">🔄 Reset Swarm</button>
+            <button class="btn btn-secondary" onclick="loadStats()">📊 Refresh Stats</button>
+            
+            <div class="card-title" style="margin-top: 20px;">📜 ACTIVITY LOG</div>
+            <div class="log" id="log">
+                <div class="log-entry info">Swarm initialized. Ready to run.</div>
+            </div>
+        </div>
+
+        <!-- Architecture -->
+        <div class="card" style="grid-column: span 2;">
+            <div class="card-title">🏗️ ARCHITECTURE</div>
+            <div class="architecture">
+┌─────────────────────────────────────────────────────────────┐
+│                    SWARM COORDINATOR                         │
+│              Policy Engine + Profit Splitter                 │
+└─────────────────────────────────────────────────────────────┘
+         │              │              │              │
+    ┌────▼────┐   ┌─────▼─────┐  ┌────▼────┐   ┌─────▼─────┐
+    │ SCOUT   │   │ ANALYST   │  │ TRADER  │   │   RISK    │
+    │ Agent   │   │  Agent    │  │  Agent  │   │   Agent   │
+    ├─────────┤   ├───────────┤  ├─────────┤   ├───────────┤
+    │Firecrawl│   │ Sentiment │  │Polymarket│  │ Position  │
+    │ x402    │   │ Analysis  │  │ Kalshi   │  │ Limits    │
+    │ $0.01/  │   │ Scoring   │  │ Trades   │  │ Drawdown  │
+    │ article │   │           │  │          │  │ Control   │
+    └─────────┘   └───────────┘  └──────────┘  └───────────┘
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        Built for <a href="https://hackathon.openwallet.sh">OWS Hackathon 2026</a> • Track 04: Multi-Agent Systems
+    </div>
+
+    <script>
+        const API = '';
+
+        function log(message, type = 'info') {
+            const logEl = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logEl.appendChild(entry);
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        async function loadStats() {
+            try {
+                const resp = await fetch(API + '/stats');
+                const stats = await resp.json();
+                
+                document.getElementById('total-runs').textContent = stats.total_runs;
+                document.getElementById('total-opps').textContent = stats.total_opportunities;
+                document.getElementById('total-trades').textContent = stats.total_trades;
+                document.getElementById('research-spend').textContent = '$' + stats.total_spent_on_research.toFixed(2);
+                document.getElementById('total-wagered').textContent = '$' + stats.total_wagered.toFixed(2);
+                document.getElementById('net-pnl').textContent = '$' + stats.total_profits.toFixed(2);
+                
+                // Agent stats
+                if (stats.agents) {
+                    document.getElementById('scout-stat').textContent = '$' + stats.agents.scout.spent.toFixed(2) + ' spent';
+                    document.getElementById('analyst-stat').textContent = stats.agents.analyst.analyses_completed + ' analyzed';
+                    document.getElementById('risk-stat').textContent = stats.agents.risk.decisions_made + ' decisions';
+                    document.getElementById('trader-stat').textContent = '$' + stats.agents.trader.total_wagered.toFixed(2) + ' wagered';
+                }
+                
+                log('Stats refreshed', 'info');
+            } catch (e) {
+                log('Failed to load stats: ' + e.message, 'error');
+            }
+        }
+
+        async function runSwarm() {
+            log('Starting swarm cycle...', 'info');
+            try {
+                const resp = await fetch(API + '/run', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ topic: 'all' })
+                });
+                const result = await resp.json();
+                
+                log(`Run ${result.run_id}: Found ${result.opportunities_found} opportunities`, 'info');
+                log(`Executed ${result.trades_executed} trades, wagered $${result.total_wagered.toFixed(2)}`, 'success');
+                
+                loadStats();
+            } catch (e) {
+                log('Swarm run failed: ' + e.message, 'error');
+            }
+        }
+
+        async function resetSwarm() {
+            try {
+                await fetch(API + '/reset', { method: 'POST' });
+                log('Swarm reset', 'info');
+                loadStats();
+            } catch (e) {
+                log('Reset failed: ' + e.message, 'error');
+            }
+        }
+
+        async function updatePolicy() {
+            const policy = {
+                max_single_bet: parseFloat(document.getElementById('policy-max-bet').value),
+                max_daily_loss: parseFloat(document.getElementById('policy-daily-loss').value),
+                max_open_positions: parseInt(document.getElementById('policy-max-positions').value),
+                velocity_limit: parseFloat(document.getElementById('policy-velocity').value),
+                min_edge_required: parseFloat(document.getElementById('policy-min-edge').value),
+                min_ev_required: 0.05,
+                max_per_market: 20.00
+            };
+            
+            try {
+                await fetch(API + '/policy', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(policy)
+                });
+                log('Policy updated', 'success');
+            } catch (e) {
+                log('Policy update failed: ' + e.message, 'error');
+            }
+        }
+
+        // Load on start
+        loadStats();
+    </script>
+</body>
+</html>
